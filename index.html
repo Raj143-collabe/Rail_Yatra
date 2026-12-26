@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RailYatra | Station Facility & Passenger Information Platform</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono for Live Train Boards -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            rail: {
+              50: '#f0f5fa',
+              100: '#dce7f3',
+              200: '#bed4ea',
+              300: '#92b7dc',
+              400: '#5f93ca',
+              500: '#3b75b3',
+              600: '#2a5a94',
+              700: '#224878',
+              800: '#1e3c64',
+              900: '#1a3252',
+              950: '#0f1e33',
+            },
+            signal: {
+              amber: '#f59e0b',
+              emerald: '#10b981',
+              crimson: '#ef4444'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background:
+        radial-gradient(circle at 10% 10%, rgba(190, 212, 234, 0.45) 0%, transparent 45%),
+        radial-gradient(circle at 90% 15%, rgba(254, 243, 199, 0.5) 0%, transparent 45%),
+        linear-gradient(180deg, #f3f6fa 0%, #eef2f7 100%);
+      color: #0f172a;
+      scroll-behavior: smooth;
+    }
+
+    /* Subtle railway track grid overlay */
+    .track-grid {
+      background-image: linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid #dbe5f0;
+      box-shadow: 0 10px 28px -8px rgba(15, 30, 51, 0.08);
+    }
+
+    .facility-card {
+      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+    .facility-card:hover {
+      transform: translateY(-4px);
+      border-color: #3b75b3;
+      box-shadow: 0 16px 32px -10px rgba(15, 30, 51, 0.14);
+    }
+
+    /* LED Display Board Pulse */
+    @keyframes boardBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .live-dot {
+      animation: boardBlink 1.8s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-300 selection:text-rail-950">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Railway Advisory & Helpline Strip -->
+  <div class="bg-rail-950 text-slate-200 text-xs sm:text-sm py-2 px-4 border-b border-rail-800">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center gap-1.5 bg-amber-400 text-rail-950 font-extrabold px-2.5 py-0.5 rounded-full text-xs">
+          <span class="w-2 h-2 rounded-full bg-rail-950 live-dot"></span> LIVE STATION GUIDE
+        </span>
+        <span id="top-advisory-text">All escalators & Foot Over Bridges (FOB) operational. Free Wi-Fi ("RailWire") active across all platforms.</span>
+      </div>
+      <div class="flex items-center gap-4 font-semibold">
+        <a href="tel:139" class="text-amber-300 hover:text-amber-200 flex items-center gap-1">
+          <i class="fa-solid fa-phone-volume"></i> Rail Madad / Enquiry: <strong>139</strong>
+        </a>
+        <a href="tel:182" class="text-rose-300 hover:text-rose-200 hidden sm:flex items-center gap-1">
+          <i class="fa-solid fa-shield-halved"></i> RPF Security: <strong>182</strong>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Navigation Header -->
+  <header class="bg-rail-900/95 backdrop-blur-md text-white sticky top-0 z-40 shadow-lg border-b border-rail-700/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <a href="#" class="flex items-center gap-3 group">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 text-rail-950 flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
+          <i class="fa-solid fa-train-subway text-2xl"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">RailYatra</h1>
+            <span class="hidden md:inline-block bg-rail-800 text-amber-300 text-xs font-bold px-2.5 py-0.5 rounded-full border border-rail-600">Station Navigator</span>
+          </div>
+          <p class="text-xs text-rail-200">Platform Facilities, Coach Position & Passenger Amenities</p>
+        </div>
+      </a>
+
+      <!-- Station Selector & Quick Toggles -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <!-- Station Switcher -->
+        <div class="relative flex items-center bg-rail-800 border border-rail-600 rounded-xl px-3 py-1.5">
+          <i class="fa-solid fa-location-dot text-amber-400 mr-2"></i>
+          <input
+            type="text"
+            id="station-search-input"
+            list="indian-stations-datalist"
+            value="KSR Bengaluru City (SBC)"
+            onfocus="this.select()"
+            onchange="handleStationInput(this.value)"
+            onkeydown="if(event.key==='Enter'){handleStationInput(this.value); this.blur();}"
+            aria-label="Search or Select Indian Railway Station"
+            placeholder="Search any station or code..."
+            class="bg-transparent text-white font-bold text-xs sm:text-sm outline-none w-48 sm:w-64 placeholder:text-rail-300"
+          />
+          <datalist id="indian-stations-datalist"></datalist>
+        </div>
+
+        <!-- Step-Free Accessibility Toggle -->
+        <button id="accessibility-toggle" onclick="toggleAccessibilityMode()" class="px-3.5 py-2 rounded-xl border border-rail-500 bg-rail-800 hover:bg-rail-700 text-xs sm:text-sm font-bold flex items-center gap-2 transition">
+          <i class="fa-solid fa-wheelchair text-emerald-400"></i>
+          <span class="hidden sm:inline">Step-Free Only</span>
+        </button>
+
+        <!-- Saved Amenities Drawer Trigger -->
+        <button onclick="toggleSavedDrawer()" class="bg-rail-800 hover:bg-rail-700 border border-rail-600 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition">
+          <i class="fa-solid fa-bookmark text-amber-400"></i>
+          <span class="hidden sm:inline">My Plan</span>
+          <span id="saved-count" class="bg-amber-400 text-rail-950 font-extrabold text-xs px-2 py-0.5 rounded-full">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section: Station Overview & Instant Finder -->
+  <section class="bg-gradient-to-br from-rail-950 via-rail-900 to-rail-800 text-white track-grid relative overflow-hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <!-- Left Station Profile -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="inline-flex flex-wrap items-center gap-2">
+            <span id="hero-station-code" class="bg-amber-400 text-rail-950 font-mono font-extrabold text-xs px-3 py-1 rounded-lg">CODE: SBC</span>
+            <span id="hero-station-grade" class="bg-white/10 border border-white/20 text-rail-100 text-xs font-semibold px-3 py-1 rounded-lg">NSG-1 Category • ISO Certified</span>
+          </div>
+
+          <h2 id="hero-station-name" class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight">
+            KSR Bengaluru City Junction
+          </h2>
+          <p id="hero-station-desc" class="text-rail-100 text-sm sm:text-base max-w-2xl leading-relaxed">
+            10 Platforms • 3 Foot Over Bridges • High-speed RailWire Wi-Fi, Executive Lounges, Cloak Rooms, Battery Cars for Senior Citizens, and Metro Interchange at Exit Gate 1.
+          </p>
+
+          <!-- Station Key Metrics -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+            <div class="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-3">
+              <p class="text-xs text-rail-200">Total Platforms</p>
+              <p id="stat-platforms" class="text-xl sm:text-2xl font-extrabold text-amber-300 mt-0.5">10</p>
+            </div>
+            <div class="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-3">
+              <p class="text-xs text-rail-200">Lifts & Escalators</p>
+              <p id="stat-lifts" class="text-xl sm:text-2xl font-extrabold text-emerald-300 mt-0.5">14 Active</p>
+            </div>
+            <div class="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-3">
+              <p class="text-xs text-rail-200">Free Wi-Fi SSID</p>
+              <p class="text-lg sm:text-xl font-mono font-extrabold text-white mt-0.5">RailWire</p>
+            </div>
+            <div class="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-3">
+              <p class="text-xs text-rail-200">Helpdesk Booth</p>
+              <p id="stat-helpdesk" class="text-lg sm:text-xl font-extrabold text-amber-300 mt-0.5">PF 1 & PF 8</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Quick Facility & Coach Position Search Card -->
+        <div class="lg:col-span-5">
+          <div class="bg-white text-slate-900 rounded-3xl p-6 shadow-2xl border-2 border-amber-400/80">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-lg sm:text-xl font-extrabold text-rail-950">Quick Station Finder</h3>
+                <p class="text-xs text-slate-500">Find amenities by platform or search any service</p>
+              </div>
+              <button onclick="openCoachModal()" class="bg-rail-100 hover:bg-rail-200 text-rail-900 font-extrabold text-xs px-3 py-2 rounded-xl transition flex items-center gap-1.5">
+                <i class="fa-solid fa-train"></i> Coach Position
+              </button>
+            </div>
+
+            <!-- Search Input -->
+            <div class="relative mb-4">
+              <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+              <input type="text" id="amenity-search" oninput="handleSearch(this.value)" placeholder="Search ATM, Cloak Room, Wheelchair, Waiting Hall, Food..." class="w-full pl-11 pr-4 py-3 bg-slate-50 border-2 border-slate-200 focus:border-rail-600 rounded-2xl text-sm font-medium outline-none transition">
+            </div>
+
+            <!-- Platform Filter Pills -->
+            <div class="mb-4">
+              <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">Filter by Platform / Concourse</label>
+              <div id="platform-pills" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- Category Quick Filter -->
+            <div>
+              <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">Amenity Category</label>
+              <select id="category-select" onchange="handleCategoryChange(this.value)" class="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 focus:border-rail-600 rounded-2xl text-sm font-bold text-slate-800 outline-none cursor-pointer">
+                <option value="all">🏢 All Station Facilities & Services</option>
+                <option value="Lounges & Waiting">🛋️ Waiting Halls, Lounges & Retiring Rooms</option>
+                <option value="Accessibility & Medical">♿ Accessibility, Lifts, Battery Cars & Medical</option>
+                <option value="Food & Refreshments">🍽️ Food Plazas, Water ATMs & Jan Aushadhi</option>
+                <option value="Luggage & Ticketing">🧳 Cloak Rooms, Ticket Counters & ATMs</option>
+                <option value="Transport & Parking">🚕 Metro, Auto/Cab Stands & Parking</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-12">
+
+    <!-- SECTION 1: INTERACTIVE STATION PLATFORM & FACILITY MAP -->
+    <section class="glass-card rounded-3xl p-6 sm:p-8">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-rail-700 bg-rail-100 px-3 py-1 rounded-full">Visual Layout</span>
+          <h2 class="text-2xl font-extrabold text-rail-950 mt-2">Interactive Station Concourse & Platform Map</h2>
+          <p class="text-sm text-slate-600">Click any platform zone or Foot Over Bridge (FOB) below to highlight facilities located there.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-xs font-bold">
+          <span class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1.5 rounded-xl">
+            <i class="fa-solid fa-elevator"></i> Lift / Ramp
+          </span>
+          <span class="inline-flex items-center gap-1.5 bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1.5 rounded-xl">
+            <i class="fa-solid fa-bridge"></i> Foot Over Bridge
+          </span>
+          <span class="inline-flex items-center gap-1.5 bg-rail-50 text-rail-800 border border-rail-200 px-3 py-1.5 rounded-xl">
+            <i class="fa-solid fa-utensils"></i> Food & Water
+          </span>
+        </div>
+      </div>
+
+      <!-- Schematic SVG Station Map -->
+      <div class="bg-slate-900 rounded-2xl p-4 sm:p-6 overflow-x-auto border border-slate-700">
+        <div id="station-map-container" class="min-w-[680px]"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: STATION FACILITIES & AMENITIES DIRECTORY -->
+    <section id="facilities-section">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-rail-700 bg-rail-100 px-3 py-1 rounded-full">Verified Station Directory</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-rail-950 mt-2">Station Facilities, Timings & Exact Locations</h2>
+          <p class="text-sm text-slate-600 mt-1">Real-time operational status, charges, and step-free access details for every passenger service.</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="facility-counter" class="text-sm font-bold text-rail-900 bg-rail-100 px-4 py-2 rounded-xl">Showing 9 Facilities</span>
+          <button id="reset-btn" onclick="resetAllFilters()" class="hidden text-sm font-bold text-rose-700 bg-rose-100 hover:bg-rose-200 px-3.5 py-2 rounded-xl transition">
+            <i class="fa-solid fa-rotate-left mr-1"></i> Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Grid of Facilities -->
+      <div id="facilities-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+      <!-- Empty State -->
+      <div id="empty-facilities" class="hidden glass-card rounded-3xl p-10 text-center border-2 border-dashed border-slate-300">
+        <div class="w-16 h-16 rounded-full bg-rail-100 text-rail-700 flex items-center justify-center mx-auto text-3xl mb-3">
+          <i class="fa-solid fa-signs-post"></i>
+        </div>
+        <h3 class="text-xl font-extrabold text-rail-950">No Matching Amenities Found</h3>
+        <p class="text-sm text-slate-600 max-w-md mx-auto mt-1">Try resetting your platform or step-free accessibility filters to view all facilities at this station.</p>
+        <button onclick="resetAllFilters()" class="mt-4 bg-rail-800 hover:bg-rail-900 text-white font-bold px-5 py-2.5 rounded-xl transition">
+          Show All Station Facilities
+        </button>
+      </div>
+    </section>
+
+    <!-- SECTION 3: LIVE TRAIN ARRIVAL / DEPARTURE BOARD & COACH FINDER -->
+    <section class="glass-card rounded-3xl p-6 sm:p-8">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+        <div>
+          <span class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-amber-800 bg-amber-100 px-3 py-1 rounded-full">
+            <span class="w-2 h-2 rounded-full bg-amber-600 live-dot"></span> Live Platform Board
+          </span>
+          <h2 class="text-2xl font-extrabold text-rail-950 mt-2">Upcoming Departures & Platform Assignments</h2>
+          <p class="text-sm text-slate-600">Tap <strong>"Coach Map"</strong> on any train to see where your coach stops along the platform.</p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input type="text" id="train-search" oninput="renderTrainBoard(this.value)" placeholder="Filter Train No. or Name..." class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium bg-white outline-none focus:border-rail-600">
+        </div>
+      </div>
+
+      <div class="overflow-x-auto rounded-2xl border border-slate-700 bg-slate-950 text-slate-100 shadow-inner">
+        <table class="w-full text-left border-collapse min-w-[680px]">
+          <thead>
+            <tr class="bg-slate-900 text-amber-400 font-mono text-xs uppercase border-b border-slate-800">
+              <th class="py-3.5 px-4">Train No.</th>
+              <th class="py-3.5 px-4">Train Name & Destination</th>
+              <th class="py-3.5 px-4">Sch. Time</th>
+              <th class="py-3.5 px-4">Status</th>
+              <th class="py-3.5 px-4 text-center">Platform</th>
+              <th class="py-3.5 px-4 text-right">Coach Guide</th>
+            </tr>
+          </thead>
+          <tbody id="train-board-body" class="divide-y divide-slate-800/80 font-mono text-xs sm:text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 4: SPECIAL ASSISTANCE REQUEST & PASSENGER FEEDBACK -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <!-- Left: Quick Assistance Cards (5 Cols) -->
+      <div class="lg:col-span-5 space-y-5">
+        <div class="bg-gradient-to-br from-rail-900 to-rail-950 text-white rounded-3xl p-6 sm:p-7 shadow-lg">
+          <span class="bg-emerald-400 text-rail-950 text-xs font-extrabold px-3 py-1 rounded-full">SENIOR CITIZEN & DIVYANGJAN CARE</span>
+          <h3 class="text-2xl font-extrabold mt-3">Battery-Operated Car & Wheelchair Booking</h3>
+          <p class="text-rail-200 text-sm mt-2 leading-relaxed">
+            Pre-book free wheelchair assistance or ₹50/seat battery-operated buggy rides directly from the Station Master's office or Exit Gate 1.
+          </p>
+          <div class="mt-5 grid grid-cols-2 gap-3">
+            <a href="tel:139" class="bg-amber-400 hover:bg-amber-300 text-rail-950 font-extrabold py-3 px-4 rounded-xl text-center text-sm transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-phone"></i> Call 139
+            </a>
+            <button onclick="prefillAssistForm('Wheelchair & Battery Car')" class="bg-white/15 hover:bg-white/25 text-white font-bold py-3 px-4 rounded-xl text-center text-sm transition">
+              Request at Station
+            </button>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-3xl p-6">
+          <h4 class="font-extrabold text-rail-950 text-lg mb-3 flex items-center gap-2">
+            <i class="fa-solid fa-circle-info text-rail-600"></i> Essential Passenger Tips
+          </h4>
+          <ul class="space-y-2.5 text-sm text-slate-700">
+            <li class="flex items-start gap-2.5">
+              <i class="fa-solid fa-check-circle text-emerald-600 mt-1"></i>
+              <span><strong>Cloak Room Rule:</strong> Keep luggage locked; valid PNR ticket required for digital locker or cloak room storage.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <i class="fa-solid fa-check-circle text-emerald-600 mt-1"></i>
+              <span><strong>Water Vending Machines:</strong> Purified RO drinking water available at ₹5/liter (with container) on every platform.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <i class="fa-solid fa-check-circle text-emerald-600 mt-1"></i>
+              <span><strong>Lost & Found:</strong> Report misplaced items immediately at the RPF Post on Platform 1 or dial <strong>182</strong>.</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Right: Request Station Assistance / Report Facility Issue (7 Cols) -->
+      <div class="lg:col-span-7 glass-card rounded-3xl p-6 sm:p-8">
+        <div class="flex items-center gap-3 mb-5">
+          <div class="w-12 h-12 rounded-2xl bg-rail-100 text-rail-800 flex items-center justify-center text-xl">
+            <i class="fa-solid fa-headset"></i>
+          </div>
+          <div>
+            <h3 class="text-xl sm:text-2xl font-extrabold text-rail-950">Request Station Assistance or Report Amenity Issue</h3>
+            <p class="text-sm text-slate-600">Need a wheelchair at your coach door, or noticed a non-working lift/water tap? Alert Station Control.</p>
+          </div>
+        </div>
+
+        <form id="assist-form" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1">Passenger Name *</label>
+              <input type="text" id="pass-name" required placeholder="e.g., Ananya Sharma" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-rail-600 outline-none bg-white text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1">Train No. / PNR (Optional)</label>
+              <input type="text" id="pass-train" placeholder="e.g., 12657 / Coach B2" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-rail-600 outline-none bg-white text-sm">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1">Request Type *</label>
+              <select id="assist-type" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-rail-600 outline-none bg-white text-sm font-semibold">
+                <option value="Wheelchair & Battery Car">♿ Wheelchair / Battery Car Assistance</option>
+                <option value="Medical First Aid">🩺 Urgent Medical First Aid</option>
+                <option value="Report Out-of-Service Amenity">🛠️ Report Lift / Escalator / Water Issue</option>
+                <option value="Lost Luggage / Porter">🧳 Authorized Sahayak (Porter) Request</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1">Current Platform / Gate</label>
+              <input type="text" id="assist-platform" placeholder="e.g., Platform 4, Near FOB" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-rail-600 outline-none bg-white text-sm">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1">Additional Details *</label>
+            <textarea id="assist-notes" rows="2" required placeholder="Mention coach position, arrival time, or exact location of the facility..." class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-rail-600 outline-none bg-white text-sm"></textarea>
+          </div>
+
+          <button type="submit" class="bg-rail-800 hover:bg-rail-900 text-white font-extrabold px-6 py-3.5 rounded-2xl shadow-md transition flex items-center gap-2">
+            <i class="fa-solid fa-paper-plane"></i> Dispatch Request to Station Control
+          </button>
+        </form>
+
+        <div id="assist-confirmation" class="hidden mt-4 p-4 bg-emerald-50 border-2 border-emerald-500 rounded-2xl text-emerald-950 text-sm">
+          <p class="font-extrabold"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i> Request Dispatched to Station Duty Officer!</p>
+          <p id="assist-confirm-text" class="mt-1 text-emerald-800"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-rail-950 text-slate-300 mt-14 border-t-4 border-amber-400">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-amber-400 text-rail-950 flex items-center justify-center font-bold">
+          <i class="fa-solid fa-train-subway"></i>
+        </div>
+        <div>
+          <span class="font-extrabold text-white">RailYatra Station Navigator</span>
+          <p class="text-xs text-slate-400">Accessible Station Facility & Passenger Information System</p>
+        </div>
+      </div>
+      <p class="text-xs text-slate-400 text-center sm:text-right">
+        Always verify last-minute platform changes on official station LED boards or via Rail Madad 139.
+      </p>
+    </div>
+  </footer>
+
+  <!-- MODAL: FACILITY DETAIL -->
+  <div id="facility-modal" class="fixed inset-0 z-50 hidden bg-black/65 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      <div class="bg-rail-900 text-white p-6 flex items-start justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div id="modal-fac-icon" class="w-14 h-14 rounded-2xl bg-white/15 flex items-center justify-center text-2xl text-amber-300 shrink-0"></div>
+          <div>
+            <span id="modal-fac-badge" class="bg-emerald-400 text-rail-950 text-xs font-extrabold px-2.5 py-0.5 rounded-full">Operational</span>
+            <h3 id="modal-fac-title" class="text-xl sm:text-2xl font-extrabold mt-1">Facility Name</h3>
+            <p id="modal-fac-loc" class="text-xs text-rail-200">Location</p>
+          </div>
+        </div>
+        <button onclick="closeFacilityModal()" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-rose-600 flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="modal-fac-body" class="p-6 space-y-4 text-sm text-slate-700"></div>
+      <div class="bg-slate-50 px-6 py-4 border-t border-slate-200 flex items-center justify-between gap-3">
+        <button id="modal-save-btn" onclick="toggleSaveFromModal()" class="bg-amber-100 hover:bg-amber-200 text-amber-950 font-extrabold px-4 py-2 rounded-xl text-sm transition flex items-center gap-2">
+          <i class="fa-regular fa-bookmark"></i> Save to My Station Plan
+        </button>
+        <button onclick="closeFacilityModal()" class="bg-rail-800 hover:bg-rail-900 text-white font-bold px-5 py-2 rounded-xl text-sm transition">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: COACH POSITION -->
+  <div id="coach-modal" class="fixed inset-0 z-50 hidden bg-black/65 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      <div class="bg-rail-950 text-white p-5 flex items-center justify-between">
+        <div>
+          <h3 class="font-extrabold text-lg flex items-center gap-2">
+            <i class="fa-solid fa-train text-amber-400"></i>
+            <span id="coach-modal-title">Train Coach Position Guide</span>
+          </h3>
+          <p id="coach-modal-sub" class="text-xs text-slate-300">Locate your coach relative to the Engine & Foot Over Bridge (FOB)</p>
+        </div>
+        <button onclick="closeCoachModal()" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-rose-600 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div class="flex items-center justify-between text-xs font-bold text-slate-500">
+          <span><i class="fa-solid fa-arrow-left text-amber-600"></i> ENGINE END (PF North)</span>
+          <span class="text-rail-700"><i class="fa-solid fa-bridge"></i> Main FOB at Coach B3 / S4</span>
+          <span>GUARD VAN (PF South) <i class="fa-solid fa-arrow-right text-amber-600"></i></span>
+        </div>
+        <div id="coach-rake-visual" class="flex items-center gap-2 overflow-x-auto pb-3 pt-1"></div>
+        <div class="bg-rail-50 border border-rail-200 rounded-2xl p-4 text-xs sm:text-sm text-rail-950">
+          <strong>Tip:</strong> Digital coach indicator displays hang above the platform every 25 meters. Stand near the matching coach code 5 minutes before arrival.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DRAWER: SAVED PLAN -->
+  <div id="saved-drawer" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex justify-end">
+    <div class="bg-white w-full max-w-md h-full shadow-2xl flex flex-col">
+      <div class="bg-rail-900 text-white p-5 flex items-center justify-between">
+        <div>
+          <h3 class="font-extrabold text-lg">My Saved Station Plan</h3>
+          <p class="text-xs text-rail-200">Quick checklist of amenities you plan to use</p>
+        </div>
+        <button onclick="toggleSavedDrawer()" class="w-9 h-9 rounded-xl bg-rail-800 hover:bg-rail-700 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="saved-list" class="p-5 flex-1 overflow-y-auto space-y-3"></div>
+    </div>
+  </div>
+
+  <script>
+    const STATIONS = {
+      SBC: {
+        code: 'SBC',
+        name: 'KSR Bengaluru City Junction',
+        grade: 'NSG-1 Category • ISO 14001 Certified',
+        desc: '10 Platforms • 3 Foot Over Bridges • High-speed RailWire Wi-Fi, IRCTC Executive Lounge, Cloak Rooms, Battery Cars for Senior Citizens, and Namma Metro Purple Line link at Exit Gate 1.',
+        platforms: 10,
+        lifts: '14 Active',
+        helpdesk: 'PF 1 & PF 8',
+        advisory: 'All escalators & Foot Over Bridges (FOB) operational. Namma Metro City Railway Station connected directly via Gate 1 skywalk.',
+        platformList: ['all', 'PF 1', 'PF 2-3', 'PF 4-5', 'PF 6-7', 'PF 8-10', 'Main Concourse'],
+        facilities: [
+          { id: 'sbc-1', name: 'IRCTC Executive AC Lounge', category: 'Lounges & Waiting', platform: 'PF 1', exactLocation: 'Platform 1, Adjacent to Main Entrance & Station Master Office', hours: '24 Hours Open', fee: '₹150 for first 2 hrs (Includes Wi-Fi, Recliner & Complimentary Tea/Coffee)', status: 'Open Now', stepFree: true, icon: 'fa-couch', directions: 'Enter through Main Gate 1, turn right past the enquiry counter; located 30 meters ahead on Platform 1.' },
+          { id: 'sbc-2', name: 'Digital Cloak Room & Luggage Lockers', category: 'Luggage & Ticketing', platform: 'PF 1', exactLocation: 'Platform 1, Near Parcel Office & Gate 2', hours: '24 Hours Open', fee: '₹30 per bag / 24 hrs (Valid PNR required)', status: 'Open Now', stepFree: true, icon: 'fa-suitcase-rolling', directions: 'Walk 60 meters left from Main Entrance on PF 1 towards the Parcel Gate.' },
+          { id: 'sbc-3', name: 'Senior Citizen & Divyangjan Battery Car Bay', category: 'Accessibility & Medical', platform: 'Main Concourse', exactLocation: 'Main Entrance Portico & Platform 1 Subway Ramp', hours: '05:00 AM – 11:30 PM', fee: 'Free for Divyangjan / ₹50 per senior citizen', status: 'Available', stepFree: true, icon: 'fa-wheelchair', directions: 'Report at the Sahayata Helpdesk at Main Gate 1 portico; connects all platforms via ramp subway.' },
+          { id: 'sbc-4', name: '24x7 Emergency Medical & First Aid Post', category: 'Accessibility & Medical', platform: 'PF 1', exactLocation: 'Platform 1, Center Concourse near Central FOB', hours: '24 Hours (Doctor & Paramedic on duty)', fee: 'Free Emergency First Aid', status: 'Open Now', stepFree: true, icon: 'fa-kit-medical', directions: 'Located right beneath the Central Foot Over Bridge stairs on Platform 1.' },
+          { id: 'sbc-5', name: 'Jan Ahaar Multi-Cuisine Food Plaza', category: 'Food & Refreshments', platform: 'PF 1', exactLocation: 'Platform 1 & Mezzanine Floor near PF 2-3 FOB', hours: '05:30 AM – 11:30 PM', fee: 'Economy Meals from ₹20 • Fresh South & North Indian', status: 'Open Now', stepFree: true, icon: 'fa-utensils', directions: 'Accessible directly from PF 1 concourse or via escalator to the upper food court.' },
+          { id: 'sbc-6', name: 'RO Water Vending Machine & Restroom Complex', category: 'Food & Refreshments', platform: 'PF 4-5', exactLocation: 'Mid-platform PF 4/5 near Escalator Bay', hours: '24 Hours Open', fee: '₹5 for 1L RO Water • Pay & Use Deluxe Toilets (₹5)', status: 'Open Now', stepFree: true, icon: 'fa-faucet-drip', directions: 'Take the Central FOB lift down to PF 4/5; located 15 meters south of the lift shaft.' },
+          { id: 'sbc-7', name: 'Namma Metro Purple Line Skywalk Link', category: 'Transport & Parking', platform: 'Main Concourse', exactLocation: 'Exit Gate 1 (Gubbi Thotadappa Road Side)', hours: '05:00 AM – 11:00 PM', fee: 'Direct covered walkway to City Railway Metro Station', status: 'Open Now', stepFree: true, icon: 'fa-train-tram', directions: 'Exit PF 1 main concourse and follow green Metro signage on your left for 80 meters.' },
+          { id: 'sbc-8', name: 'Upper Class AC & Non-AC Waiting Halls', category: 'Lounges & Waiting', platform: 'PF 8-10', exactLocation: 'Second Entry Concourse (Okalipuram Side, PF 8)', hours: '24 Hours Open', fee: 'Free with valid Reserved Train Ticket', status: 'Open Now', stepFree: true, icon: 'fa-chair', directions: 'Located at the Second Entry concourse adjacent to PF 8 ticket counters.' },
+          { id: 'sbc-9', name: 'Multi-Bank ATM & Unreserved UTS Ticket Kiosks', category: 'Luggage & Ticketing', platform: 'PF 2-3', exactLocation: 'North FOB Landing & PF 1 Booking Hall', hours: '24 Hours Open', fee: 'QR-enabled Automatic Ticket Vending Machines (ATVM)', status: 'Open Now', stepFree: false, icon: 'fa-money-bill-transfer', directions: 'Located beside the North Foot Over Bridge staircase connecting PF 1, 2 & 3.' }
+        ],
+        trains: [
+          { no: '12657', name: 'KSR Bengaluru – MGR Chennai Mail', time: '22:40', status: 'ON TIME', pf: 'PF 1', coaches: ['ENG', 'GEN', 'S1', 'S2', 'S3', 'S4', 'B1', 'B2', 'B3', 'A1', 'H1', 'SLR'] },
+          { no: '12028', name: 'Shatabdi Express (Chennai)', time: '06:00', status: 'ON TIME', pf: 'PF 2', coaches: ['ENG', 'EOG', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'E1', 'E2', 'EOG'] },
+          { no: '16526', name: 'Kanniyakumari Express', time: '20:10', status: 'PLATFORM SET', pf: 'PF 5', coaches: ['ENG', 'GEN', 'S1', 'S2', 'S3', 'S4', 'S5', 'B1', 'B2', 'A1', 'SLR'] },
+          { no: '22691', name: 'Rajdhani Express (Hazrat Nizamuddin)', time: '20:00', status: 'ON TIME', pf: 'PF 8', coaches: ['ENG', 'EOG', 'B1', 'B2', 'B3', 'B4', 'PC', 'A1', 'A2', 'H1', 'EOG'] },
+          { no: '17325', name: 'Vishwamanava Express (Hubballi)', time: '09:15', status: 'DELAYED 10m', pf: 'PF 4', coaches: ['ENG', 'GEN', 'D1', 'D2', 'D3', 'D4', 'C1', 'C2', 'GEN', 'SLR'] }
+        ]
+      },
+      NDLS: {
+        code: 'NDLS',
+        name: 'New Delhi Railway Station',
+        grade: 'NSG-1 Mega Terminal • 16 Platforms',
+        desc: '16 Platforms • Airport Express Metro & Yellow Line Interchange • Multi-level Parking, Executive Lounges on PF 1 & PF 16, and 24x7 Tourist Bureau.',
+        platforms: 16,
+        lifts: '22 Active',
+        helpdesk: 'PF 1 & PF 16',
+        advisory: 'Airport Express Metro Gate connected directly to PF 16 Ajmeri Gate side via skywalk.',
+        platformList: ['all', 'PF 1', 'PF 2-5', 'PF 6-9', 'PF 10-13', 'PF 14-16', 'Main Concourse'],
+        facilities: [
+          { id: 'ndls-1', name: 'IRCTC Executive Lounge (Paharganj Side)', category: 'Lounges & Waiting', platform: 'PF 1', exactLocation: 'Platform 1, Near Gate 2 & VIP Entrance', hours: '24 Hours Open', fee: '₹200 for 2 hrs (Buffet, Shower, Recliners & Wi-Fi)', status: 'Open Now', stepFree: true, icon: 'fa-couch', directions: 'Enter from Paharganj side Gate 2; turn left on PF 1 for 40 meters.' },
+          { id: 'ndls-2', name: 'Airport Express & Yellow Line Metro Link', category: 'Transport & Parking', platform: 'PF 14-16', exactLocation: 'Ajmeri Gate Side Concourse (Outside PF 16)', hours: '04:45 AM – 11:30 PM', fee: '22 mins direct to IGI Airport Terminal 3', status: 'Open Now', stepFree: true, icon: 'fa-train-tram', directions: 'Exit Platform 16 towards Ajmeri Gate and take the covered skywalk escalator.' },
+          { id: 'ndls-3', name: 'International Tourist Bureau & Foreign Exchange', category: 'Luggage & Ticketing', platform: 'PF 1', exactLocation: 'First Floor, Main Building (Paharganj Side)', hours: '08:00 AM – 08:00 PM', fee: 'Dedicated assistance for foreign tourists & IndRail passes', status: 'Open Now', stepFree: true, icon: 'fa-passport', directions: 'Take the lift near Main Enquiry Hall on PF 1 to the First Floor.' },
+          { id: 'ndls-4', name: '24x7 Cloak Room & Smart Digital Lockers', category: 'Luggage & Ticketing', platform: 'PF 14-16', exactLocation: 'Platform 16 Concourse, Ajmeri Gate Side', hours: '24 Hours Open', fee: '₹30 per 24 hrs', status: 'Open Now', stepFree: true, icon: 'fa-suitcase-rolling', directions: 'Located right beside the Ajmeri Gate entry concourse on PF 16.' },
+          { id: 'ndls-5', name: 'Battery Buggy & Wheelchair Assistance Desk', category: 'Accessibility & Medical', platform: 'Main Concourse', exactLocation: 'Both Paharganj (PF 1) & Ajmeri Gate (PF 16) Entrances', hours: '24 Hours Open', fee: 'Free for Senior Citizens & Divyangjan', status: 'Available', stepFree: true, icon: 'fa-wheelchair', directions: 'Ask at the May I Help You booth at either main entrance.' },
+          { id: 'ndls-6', name: '24x7 Emergency Medical Clinic & Pharmacy', category: 'Accessibility & Medical', platform: 'PF 1', exactLocation: 'Platform 1 near Central Foot Over Bridge', hours: '24 Hours Open', fee: 'Free First Aid • Jan Aushadhi generic medicines nearby', status: 'Open Now', stepFree: true, icon: 'fa-kit-medical', directions: 'Midway along Platform 1 next to the Station Director office.' }
+        ],
+        trains: [
+          { no: '12302', name: 'Howrah Rajdhani Express', time: '16:50', status: 'ON TIME', pf: 'PF 1', coaches: ['ENG', 'EOG', 'B1', 'B2', 'B3', 'B4', 'B5', 'PC', 'A1', 'A2', 'H1', 'EOG'] },
+          { no: '12002', name: 'Bhopal Shatabdi Express', time: '06:00', status: 'ON TIME', pf: 'PF 2', coaches: ['ENG', 'EOG', 'C1', 'C2', 'C3', 'C4', 'C5', 'E1', 'E2', 'EOG'] },
+          { no: '22436', name: 'Varanasi Vande Bharat Express', time: '06:00', status: 'ON TIME', pf: 'PF 16', coaches: ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'E1', 'E2', 'C8', 'C9', 'C10'] }
+        ]
+      },
+      CSMT: {
+        code: 'CSMT',
+        name: 'Chhatrapati Shivaji Maharaj Terminus',
+        grade: 'UNESCO Heritage & NSG-1 • 18 Platforms',
+        desc: '18 Platforms (Suburban PF 1–7 & Outstation PF 8–18) • Star Chamber Heritage Gallery, AC Dormitories, Pod Hotel, and Aqua Line Metro connectivity.',
+        platforms: 18,
+        lifts: '16 Active',
+        helpdesk: 'PF 1 & PF 18',
+        advisory: 'Outstation long-distance trains depart from Platforms 8 to 18 (P. D’Mello Road / Carnac Bunder side).',
+        platformList: ['all', 'PF 1-7 (Suburban)', 'PF 8-13', 'PF 14-18', 'Main Concourse'],
+        facilities: [
+          { id: 'csmt-1', name: 'IRCTC Sleeping Pods & AC Retiring Rooms', category: 'Lounges & Waiting', platform: 'PF 14-18', exactLocation: 'Main Concourse Mezzanine near PF 18', hours: '24 Hours Open', fee: 'Pods starting ₹499 / 12 hrs (Wi-Fi, Charging & Lockers)', status: 'Open Now', stepFree: true, icon: 'fa-bed', directions: 'Enter from P. D’Mello Road side (PF 18) and take the elevator to Mezzanine Level.' },
+          { id: 'csmt-2', name: 'Star Chamber Heritage Concourse & Museum', category: 'Lounges & Waiting', platform: 'PF 1-7 (Suburban)', exactLocation: 'Heritage Building Main Booking Hall', hours: '09:00 AM – 06:00 PM', fee: 'Free viewing of Gothic concourse; guided tours available', status: 'Open Now', stepFree: true, icon: 'fa-landmark', directions: 'Located at the historic DN Road entrance adjacent to Suburban PF 1.' },
+          { id: 'csmt-3', name: 'Outstation Cloak Room & Security Scanner', category: 'Luggage & Ticketing', platform: 'PF 8-13', exactLocation: 'Outstation Concourse opposite PF 10', hours: '24 Hours Open', fee: '₹30 per bag / 24 hrs', status: 'Open Now', stepFree: true, icon: 'fa-suitcase-rolling', directions: 'Walk into the central outstation concourse facing Platforms 8–13.' },
+          { id: 'csmt-4', name: '24x7 Medical Emergency & Wheelchair Bay', category: 'Accessibility & Medical', platform: 'PF 8-13', exactLocation: 'Near Platform 8 Station Master Office', hours: '24 Hours Open', fee: 'Free Assistance', status: 'Available', stepFree: true, icon: 'fa-wheelchair', directions: 'All outstation platforms (8–18) are connected at ground level without stairs.' }
+        ],
+        trains: [
+          { no: '12123', name: 'Deccan Queen Express (Pune)', time: '17:10', status: 'ON TIME', pf: 'PF 8', coaches: ['ENG', 'D1', 'D2', 'D3', 'D4', 'PC', 'C1', 'C2', 'C3', 'E1', 'SLR'] },
+          { no: '22221', name: 'CSMT – Hazrat Nizamuddin Rajdhani', time: '16:00', status: 'ON TIME', pf: 'PF 18', coaches: ['ENG', 'EOG', 'B1', 'B2', 'B3', 'B4', 'PC', 'A1', 'A2', 'H1', 'EOG'] }
+        ]
+      },
+      MAS: {
+        code: 'MAS',
+        name: 'Puratchi Thalaivar Dr. MGR Chennai Central',
+        grade: 'NSG-1 Southern Gateway • 17 Platforms',
+        desc: '12 Mainline + 5 Suburban Platforms • Direct underground link to Chennai Central Metro Hub, Multi-cuisine Food Courts, and 24x7 Medical Centre.',
+        platforms: 17,
+        lifts: '15 Active',
+        helpdesk: 'PF 1 & PF 6',
+        advisory: 'Subway connects MGR Chennai Central directly to Chennai Metro and Moore Market Suburban Terminal.',
+        platformList: ['all', 'PF 1-3', 'PF 4-7', 'PF 8-12', 'Main Concourse'],
+        facilities: [
+          { id: 'mas-1', name: 'Central Concourse AC Waiting Hall & Executive Lounge', category: 'Lounges & Waiting', platform: 'Main Concourse', exactLocation: 'Main Concourse Facing Platforms 4 & 5', hours: '24 Hours Open', fee: 'Free for Reserved Passengers • Executive Lounge ₹150/2 hrs', status: 'Open Now', stepFree: true, icon: 'fa-couch', directions: 'Enter through Main Wallajah Gate; straight ahead at the end of the central concourse.' },
+          { id: 'mas-2', name: 'Chennai Metro Underground Subway Link', category: 'Transport & Parking', platform: 'Main Concourse', exactLocation: 'Front Concourse Escalator & Lift Bay', hours: '04:30 AM – 11:30 PM', fee: 'Direct Blue & Green Line Metro access', status: 'Open Now', stepFree: true, icon: 'fa-train-tram', directions: 'Take the dedicated Metro lift or escalator near the main concourse exit.' },
+          { id: 'mas-3', name: 'Battery-Operated Buggy & Wheelchair Service', category: 'Accessibility & Medical', platform: 'PF 1-3', exactLocation: 'Main Concourse Helpdesk near PF 1', hours: '24 Hours Open', fee: 'Free for Divyangjan & Senior Citizens', status: 'Available', stepFree: true, icon: 'fa-wheelchair', directions: 'Level ground access connects all 12 mainline platforms from the rear concourse.' },
+          { id: 'mas-4', name: '24x7 Cloak Room & Digital Luggage Storage', category: 'Luggage & Ticketing', platform: 'PF 8-12', exactLocation: 'West Concourse near Platform 11', hours: '24 Hours Open', fee: '₹30 per 24 hrs', status: 'Open Now', stepFree: true, icon: 'fa-suitcase-rolling', directions: 'Walk along the main concourse towards Platform 11 & Suburban Terminal.' }
+        ],
+        trains: [
+          { no: '12621', name: 'Tamil Nadu Express (New Delhi)', time: '22:00', status: 'ON TIME', pf: 'PF 6', coaches: ['ENG', 'GEN', 'S1', 'S2', 'S3', 'S4', 'B1', 'B2', 'B3', 'A1', 'H1', 'SLR'] },
+          { no: '20607', name: 'MGR Chennai – Mysuru Vande Bharat', time: '05:50', status: 'ON TIME', pf: 'PF 4', coaches: ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'E1', 'E2', 'C8', 'C9', 'C10'] }
+        ]
+      }
+    };
+
+    const ALL_INDIA_STATIONS = [
+      ['SBC', 'KSR Bengaluru City Junction', 'SWR', 10], ['YPR', 'Yesvantpur Junction', 'SWR', 6], ['SMVB', 'SMVT Bengaluru Terminal', 'SWR', 7],
+      ['BNC', 'Bengaluru Cantonment', 'SWR', 4], ['MYS', 'Mysuru Junction', 'SWR', 7], ['UBL', 'SS Hubballi Junction', 'SWR', 8],
+      ['BGM', 'Belagavi', 'SWR', 4], ['MNG', 'Mangaluru Central', 'SR', 5], ['MAQ', 'Mangaluru Junction', 'SR', 4],
+      ['NDLS', 'New Delhi Railway Station', 'NR', 16], ['DLI', 'Old Delhi Junction', 'NR', 16], ['ANVT', 'Anand Vihar Terminal', 'NR', 7],
+      ['NZM', 'Hazrat Nizamuddin', 'NR', 9], ['DEE', 'Delhi Sarai Rohilla', 'NR', 6], ['GZB', 'Ghaziabad Junction', 'NR', 8],
+      ['CSMT', 'Chhatrapati Shivaji Maharaj Terminus', 'CR', 18], ['LTT', 'Lokmanya Tilak Terminus', 'CR', 5], ['MMCT', 'Mumbai Central', 'WR', 9],
+      ['BDTS', 'Bandra Terminus', 'WR', 6], ['DDR', 'Dadar Central', 'CR', 7], ['DR', 'Dadar Western', 'WR', 6],
+      ['PUNE', 'Pune Junction', 'CR', 6], ['NGP', 'Nagpur Junction', 'CR', 8], ['NSK', 'Nashik Road', 'CR', 4],
+      ['MAS', 'Puratchi Thalaivar Dr. MGR Chennai Central', 'SR', 17], ['MS', 'Chennai Egmore', 'SR', 11], ['CBE', 'Coimbatore Junction', 'SR', 6],
+      ['MDU', 'Madurai Junction', 'SR', 6], ['TPJ', 'Tiruchchirappalli Junction', 'SR', 7], ['SA', 'Salem Junction', 'SR', 6],
+      ['HWH', 'Howrah Junction', 'ER', 23], ['SDAH', 'Sealdah Junction', 'ER', 20], ['KOAA', 'Kolkata Terminal', 'ER', 5],
+      ['SHM', 'Shalimar', 'SER', 4], ['KGP', 'Kharagpur Junction', 'SER', 12], ['ASN', 'Asansol Junction', 'ER', 7],
+      ['SC', 'Secunderabad Junction', 'SCR', 10], ['HYB', 'Hyderabad Deccan (Nampally)', 'SCR', 6], ['BZA', 'Vijayawada Junction', 'SCR', 10],
+      ['VSKP', 'Visakhapatnam Junction', 'ECoR', 8], ['TPTY', 'Tirupati', 'SCR', 6], ['WL', 'Warangal', 'SCR', 4],
+      ['ADI', 'Ahmedabad Junction (Kalupur)', 'WR', 12], ['BRC', 'Vadodara Junction', 'WR', 7], ['ST', 'Surat', 'WR', 4],
+      ['RJT', 'Rajkot Junction', 'WR', 6], ['BVC', 'Bhavnagar Terminus', 'WR', 4], ['GIMB', 'Gandhidham Junction', 'WR', 5],
+      ['JP', 'Jaipur Junction', 'NWR', 6], ['JU', 'Jodhpur Junction', 'NWR', 6], ['UDZ', 'Udaipur City', 'NWR', 5],
+      ['AII', 'Ajmer Junction', 'NWR', 5], ['BKN', 'Bikaner Junction', 'NWR', 6], ['KOTA', 'Kota Junction', 'WCR', 5],
+      ['LKO', 'Lucknow Charbagh NR', 'NR', 9], ['LJN', 'Lucknow Junction NER', 'NER', 6], ['CNB', 'Kanpur Central', 'NCR', 10],
+      ['BSB', 'Varanasi Junction', 'NR', 9], ['PRYJ', 'Prayagraj Junction', 'NCR', 10], ['GKP', 'Gorakhpur Junction', 'NER', 10],
+      ['AGC', 'Agra Cantt', 'NCR', 6], ['MTJ', 'Mathura Junction', 'NCR', 7], ['JHS', 'Jhansi Junction', 'NCR', 8],
+      ['PNBE', 'Patna Junction', 'ECR', 10], ['RJPB', 'Rajendra Nagar Terminal', 'ECR', 5], ['DNR', 'Danapur', 'ECR', 5],
+      ['GAYA', 'Gaya Junction', 'ECR', 8], ['MFP', 'Muzaffarpur Junction', 'ECR', 6], ['DHN', 'Dhanbad Junction', 'ECR', 8],
+      ['BPL', 'Bhopal Junction', 'WCR', 6], ['RKMP', 'Rani Kamlapati', 'WCR', 5], ['INDB', 'Indore Junction', 'WR', 6],
+      ['UJN', 'Ujjain Junction', 'WR', 8], ['JBP', 'Jabalpur Junction', 'WCR', 6], ['GWL', 'Gwalior Junction', 'NCR', 4],
+      ['BBI', 'Bhubaneswar', 'ECoR', 6], ['BBS', 'Bhubaneswar New', 'ECoR', 4], ['PURI', 'Puri', 'ECoR', 8],
+      ['CTC', 'Cuttack', 'ECoR', 5], ['ROU', 'Rourkela Junction', 'SER', 5], ['SBP', 'Sambalpur Junction', 'ECoR', 5],
+      ['GHY', 'Guwahati', 'NFR', 7], ['KYQ', 'Kamakhya Junction', 'NFR', 4], ['NJP', 'New Jalpaiguri', 'NFR', 6],
+      ['DBRG', 'Dibrugarh', 'NFR', 5], ['SCL', 'Silchar', 'NFR', 4], ['AGTL', 'Agartala', 'NFR', 3],
+      ['TVC', 'Thiruvananthapuram Central', 'SR', 5], ['ERS', 'Ernakulam Junction (South)', 'SR', 6], ['ERN', 'Ernakulam Town (North)', 'SR', 3],
+      ['CLT', 'Kozhikode', 'SR', 4], ['TCR', 'Thrissur', 'SR', 4], ['SRR', 'Shoranur Junction', 'SR', 6],
+      ['JAT', 'Jammu Tawi', 'NR', 3], ['SVDK', 'Shri Mata Vaishno Devi Katra', 'NR', 3], ['ASR', 'Amritsar Junction', 'NR', 6],
+      ['LDH', 'Ludhiana Junction', 'NR', 7], ['CDG', 'Chandigarh', 'NR', 6], ['UMB', 'Ambala Cantt Junction', 'NR', 7],
+      ['R', 'Raipur Junction', 'SECR', 7], ['BSP', 'Bilaspur Junction', 'SECR', 8], ['DURG', 'Durg Junction', 'SECR', 7],
+      ['RNC', 'Ranchi', 'SER', 5], ['HTE', 'Hatia', 'SER', 4], ['JSG', 'Jharsuguda Junction', 'SER', 6],
+      ['VAPI', 'Vapi', 'WR', 4], ['BL', 'Valsad', 'WR', 4], ['GOA', 'Madgaon Junction', 'KR', 5],
+      ['VSG', 'Vasco-da-Gama', 'SWR', 3], ['THVM', 'Thivim', 'KR', 2], ['AF', 'Agra Fort', 'NER', 4],
+      ['DDN', 'Dehradun', 'NR', 5], ['HW', 'Haridwar Junction', 'NR', 6], ['RKSH', 'Yog Nagari Rishikesh', 'NR', 3]
+    ];
+
+    function populateIndianStationsDatalist() {
+      const dl = document.getElementById('indian-stations-datalist');
+      if (!dl) return;
+      const seen = new Set();
+      const options = [];
+
+      Object.values(STATIONS).forEach(st => {
+        seen.add(st.code);
+        options.push(`<option value="${st.name} (${st.code})"></option>`);
+      });
+
+      ALL_INDIA_STATIONS.forEach(([code, name]) => {
+        if (!seen.has(code)) {
+          seen.add(code);
+          options.push(`<option value="${name} (${code})"></option>`);
+        }
+      });
+
+      dl.innerHTML = options.join('');
+    }
+
+    function ensureStationLoaded(code, labelName = '') {
+      const upper = code.toUpperCase();
+      if (STATIONS[upper]) return STATIONS[upper];
+
+      const meta = ALL_INDIA_STATIONS.find(([c]) => c === upper);
+      const name = meta ? meta[1] : (labelName || `${upper} Junction`);
+      const zone = meta ? meta[2] : 'IR';
+      const platforms = meta ? meta[3] : 6;
+      const liftCount = Math.max(4, Math.round(platforms * 1.2));
+
+      STATIONS[upper] = {
+        code: upper,
+        name,
+        grade: `${zone} Zone • Indian Railways Station Directory`,
+        desc: `${platforms} Platforms • High-speed RailWire Wi-Fi, Waiting Halls, Cloak Room, Wheelchair & Battery Car assistance, RO Water ATM, and Rail Madad 139 desk.`,
+        platforms,
+        lifts: `${liftCount} Active`,
+        helpdesk: `PF 1 & PF ${Math.max(2, Math.min(platforms, 4))}`,
+        advisory: `${name} (${upper}) — Verify real-time platform & coach indicators on station LED boards or dial 139.`,
+        platformList: ['all', 'PF 1', `PF 2-${Math.max(3, Math.ceil(platforms / 2))}`, `PF ${Math.ceil(platforms / 2) + 1}-${platforms}`, 'Main Concourse'],
+        facilities: [
+          { id: `${upper.toLowerCase()}-1`, name: 'Waiting Hall & Retiring Room Desk', category: 'Lounges & Waiting', platform: 'PF 1', exactLocation: 'Platform 1 Concourse, Near Station Master Office', hours: '24 Hours Open', fee: 'Free with valid PNR / Nominal hourly tariff', status: 'Open Now', stepFree: true, icon: 'fa-couch', directions: 'Enter Main Concourse and follow Waiting Hall signage beside Enquiry.' },
+          { id: `${upper.toLowerCase()}-2`, name: 'Wheelchair & Divyangjan Assistance', category: 'Accessibility & Medical', platform: 'Main Concourse', exactLocation: 'Main Entrance Helpdesk & Lift Lobby', hours: '24 Hours Open', fee: 'Free Assistance (Dial 139 for advance booking)', status: 'Available', stepFree: true, icon: 'fa-wheelchair', directions: 'Report at the Sahayata booth at the main portico.' },
+          { id: `${upper.toLowerCase()}-3`, name: 'Cloak Room & Parcel Enquiry', category: 'Luggage & Ticketing', platform: 'PF 1', exactLocation: 'Platform 1 End near Parcel Gate', hours: '24 Hours Open', fee: '₹30 per bag / 24 hrs (Valid ticket required)', status: 'Open Now', stepFree: true, icon: 'fa-suitcase-rolling', directions: 'Proceed along Platform 1 towards the Parcel / Luggage office.' },
+          { id: `${upper.toLowerCase()}-4`, name: 'RO Water Vending Machine & Refreshments', category: 'Food & Refreshments', platform: 'Main Concourse', exactLocation: 'Concourse & Mid-Platform Bays', hours: '24 Hours Open', fee: '₹5/L RO Water • IRCTC stalls', status: 'Open Now', stepFree: true, icon: 'fa-utensils', directions: 'Available near main FOB landings and concourse stalls.' }
+        ],
+        trains: [
+          { no: '12951', name: `${upper} Mail / Express`, time: '18:30', status: 'ON TIME', pf: 'PF 1', coaches: ['ENG', 'GEN', 'S1', 'S2', 'S3', 'B1', 'B2', 'A1', 'SLR'] },
+          { no: '22401', name: `${upper} Superfast Express`, time: '21:15', status: 'PLATFORM SET', pf: `PF ${Math.min(platforms, 3)}`, coaches: ['ENG', 'EOG', 'B1', 'B2', 'B3', 'PC', 'A1', 'H1', 'EOG'] }
+        ]
+      };
+
+      return STATIONS[upper];
+    }
+
+    function handleStationInput(rawValue) {
+      const trimmed = (rawValue || '').trim();
+      if (!trimmed) return;
+
+      const parenMatch = trimmed.match(/\(([A-Za-z0-9]{1,5})\)\s*$/);
+      let code = parenMatch ? parenMatch[1].toUpperCase() : '';
+
+      if (!code) {
+        const upper = trimmed.toUpperCase();
+        if (STATIONS[upper]) {
+          code = upper;
+        } else {
+          const byCode = ALL_INDIA_STATIONS.find(([c]) => c.toUpperCase() === upper);
+          const byName = ALL_INDIA_STATIONS.find(([, n]) => n.toLowerCase().includes(trimmed.toLowerCase()));
+          if (byCode) code = byCode[0];
+          else if (byName) code = byName[0];
+          else if (/^[A-Za-z]{2,5}$/.test(trimmed)) code = upper;
+        }
+      }
+
+      if (!code) {
+        showToast('Station not found. Try a station code like SBC, NDLS, CSMT, MAS, HWH, or PUNE.', 'info');
+        return;
+      }
+
+      const st = ensureStationLoaded(code, trimmed);
+      const inputEl = document.getElementById('station-search-input');
+      if (inputEl) inputEl.value = `${st.name} (${st.code})`;
+      changeStation(st.code);
+    }
+
+    let state = {
+      stationCode: 'SBC',
+      platform: 'all',
+      category: 'all',
+      search: '',
+      stepFreeOnly: false,
+      activeFacilityId: null,
+      savedIds: JSON.parse(localStorage.getItem('railyatra_saved') || '[]')
+    };
+
+    function changeStation(code) {
+      state.stationCode = code;
+      state.platform = 'all';
+      state.category = 'all';
+      state.search = '';
+
+      const searchEl = document.getElementById('amenity-search');
+      const catEl = document.getElementById('category-select');
+      if (searchEl) searchEl.value = '';
+      if (catEl) catEl.value = 'all';
+
+      const st = STATIONS[code];
+      document.getElementById('hero-station-code').textContent = `CODE: ${st.code}`;
+      document.getElementById('hero-station-grade').textContent = st.grade;
+      document.getElementById('hero-station-name').textContent = st.name;
+      document.getElementById('hero-station-desc').textContent = st.desc;
+      document.getElementById('stat-platforms').textContent = st.platforms;
+      document.getElementById('stat-lifts').textContent = st.lifts;
+      document.getElementById('stat-helpdesk').textContent = st.helpdesk;
+      document.getElementById('top-advisory-text').textContent = st.advisory;
+      const inputEl = document.getElementById('station-search-input');
+      if (inputEl) inputEl.value = `${st.name} (${st.code})`;
+
+      renderPlatformPills();
+      renderStationMap();
+      renderFacilities();
+      renderTrainBoard();
+      showToast(`Switched to ${st.name} (${st.code})`, 'info');
+    }
+
+    function renderPlatformPills() {
+      const st = STATIONS[state.stationCode];
+      const container = document.getElementById('platform-pills');
+      container.innerHTML = st.platformList.map(pf => {
+        const active = state.platform === pf;
+        return `
+          <button onclick="selectPlatform('${pf}')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border transition ${
+            active ? 'bg-rail-800 text-white border-rail-800 shadow-xs' : 'bg-slate-50 hover:bg-rail-50 text-slate-700 border-slate-200'
+          }">${pf === 'all' ? 'All Zones' : pf}</button>
+        `;
+      }).join('');
+    }
+
+    function selectPlatform(pf) {
+      state.platform = pf;
+      renderPlatformPills();
+      renderStationMap();
+      renderFacilities();
+    }
+
+    function renderStationMap() {
+      const st = STATIONS[state.stationCode];
+      const mapContainer = document.getElementById('station-map-container');
+      const zones = st.platformList.filter(p => p !== 'all');
+
+      mapContainer.innerHTML = `
+        <div class="space-y-3">
+          <div onclick="selectPlatform('Main Concourse')" class="cursor-pointer rounded-xl p-3 border-2 transition flex items-center justify-between ${
+            state.platform === 'Main Concourse' ? 'bg-amber-400/20 border-amber-400 text-amber-200' : 'bg-slate-800/90 border-slate-600 hover:border-amber-400 text-slate-200'
+          }">
+            <div class="flex items-center gap-3">
+              <span class="bg-amber-400 text-rail-950 font-extrabold text-xs px-2.5 py-1 rounded-lg">ENTRANCE & CONCOURSE</span>
+              <span class="text-xs sm:text-sm font-bold">Main Ticket Hall • Helpdesk (${st.helpdesk}) • Metro Link • Battery Car Bay</span>
+            </div>
+            <span class="text-xs font-mono text-emerald-400"><i class="fa-solid fa-wheelchair"></i> Step-Free Level</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-${Math.min(zones.length, 5)} gap-3 relative py-2">
+            ${zones.filter(z => z !== 'Main Concourse').map(zone => {
+              const isSelected = state.platform === zone;
+              const count = st.facilities.filter(f => f.platform === zone).length;
+              return `
+                <button onclick="selectPlatform('${zone}')" class="p-3.5 rounded-xl border-2 text-left transition flex flex-col justify-between ${
+                  isSelected ? 'bg-rail-600/40 border-amber-400 text-white shadow-lg' : 'bg-slate-800 border-slate-700 hover:border-rail-400 text-slate-200'
+                }">
+                  <div class="flex items-center justify-between">
+                    <span class="font-mono font-extrabold text-sm text-amber-300">${zone}</span>
+                    <span class="text-xs bg-white/10 px-2 py-0.5 rounded-full">${count} amenities</span>
+                  </div>
+                  <div class="my-2 border-t-2 border-dashed border-slate-500"></div>
+                  <div class="flex items-center justify-between text-[11px] text-slate-300">
+                    <span><i class="fa-solid fa-elevator text-emerald-400"></i> Lift</span>
+                    <span><i class="fa-solid fa-faucet-drip text-sky-400"></i> Water</span>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="bg-amber-500/15 border border-amber-400/40 rounded-xl px-4 py-2 flex items-center justify-between text-xs text-amber-200">
+            <span><i class="fa-solid fa-bridge mr-1.5"></i> <strong>Central Foot Over Bridge (FOB) & Subway:</strong> Connects all platforms with Lift & Escalator access at both ends.</span>
+            ${state.platform !== 'all' ? `<button onclick="selectPlatform('all')" class="underline font-bold text-white ml-2">Show All</button>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function handleSearch(val) { state.search = val; renderFacilities(); }
+    function handleCategoryChange(val) { state.category = val; renderFacilities(); }
+
+    function toggleAccessibilityMode() {
+      state.stepFreeOnly = !state.stepFreeOnly;
+      const btn = document.getElementById('accessibility-toggle');
+      btn.classList.toggle('bg-emerald-600', state.stepFreeOnly);
+      btn.classList.toggle('border-emerald-400', state.stepFreeOnly);
+      btn.classList.toggle('bg-rail-800', !state.stepFreeOnly);
+      renderFacilities();
+      showToast(state.stepFreeOnly ? 'Showing Step-Free / Wheelchair accessible facilities only' : 'Showing all facilities', 'info');
+    }
+
+    function resetAllFilters() {
+      state.platform = 'all';
+      state.category = 'all';
+      state.search = '';
+      state.stepFreeOnly = false;
+      document.getElementById('amenity-search').value = '';
+      document.getElementById('category-select').value = 'all';
+      const accBtn = document.getElementById('accessibility-toggle');
+      accBtn.classList.remove('bg-emerald-600', 'border-emerald-400');
+      accBtn.classList.add('bg-rail-800');
+      renderPlatformPills();
+      renderStationMap();
+      renderFacilities();
+    }
+
+    function renderFacilities() {
+      const st = STATIONS[state.stationCode];
+      const grid = document.getElementById('facilities-grid');
+      const emptyEl = document.getElementById('empty-facilities');
+      const counterEl = document.getElementById('facility-counter');
+      const resetBtn = document.getElementById('reset-btn');
+
+      const q = state.search.trim().toLowerCase();
+      const filtered = st.facilities.filter(f => {
+        const matchPf = state.platform === 'all' || f.platform === state.platform;
+        const matchCat = state.category === 'all' || f.category === state.category;
+        const matchAcc = !state.stepFreeOnly || f.stepFree;
+        const matchQuery = !q ||
+          f.name.toLowerCase().includes(q) ||
+          f.exactLocation.toLowerCase().includes(q) ||
+          f.category.toLowerCase().includes(q) ||
+          f.fee.toLowerCase().includes(q);
+        return matchPf && matchCat && matchAcc && matchQuery;
+      });
+
+      const hasFilters = state.platform !== 'all' || state.category !== 'all' || state.search !== '' || state.stepFreeOnly;
+      resetBtn.classList.toggle('hidden', !hasFilters);
+      counterEl.textContent = `Showing ${filtered.length} Facilit${filtered.length === 1 ? 'y' : 'ies'}`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      grid.innerHTML = filtered.map(fac => {
+        const isSaved = state.savedIds.includes(fac.id);
+        return `
+          <article onclick="openFacilityModal('${fac.id}')" class="facility-card glass-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between cursor-pointer group">
+            <div>
+              <div class="flex items-start justify-between gap-3 mb-3.5">
+                <div class="flex items-center gap-3">
+                  <div class="w-12 h-12 rounded-2xl bg-rail-100 text-rail-800 flex items-center justify-center text-xl shrink-0 group-hover:bg-rail-800 group-hover:text-amber-300 transition-colors">
+                    <i class="fa-solid ${fac.icon}"></i>
+                  </div>
+                  <div>
+                    <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                      <span class="bg-rail-800 text-amber-300 font-mono text-xs font-extrabold px-2.5 py-0.5 rounded-lg">${fac.platform}</span>
+                      <span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-full">${fac.status}</span>
+                    </div>
+                    <h3 class="font-extrabold text-lg text-rail-950 leading-snug group-hover:text-rail-700">${fac.name}</h3>
+                  </div>
+                </div>
+                <button type="button" onclick="event.stopPropagation(); toggleSaveAmenity('${fac.id}')" class="w-9 h-9 rounded-xl ${isSaved ? 'bg-amber-200 text-amber-950' : 'bg-slate-100 text-slate-500 hover:bg-amber-100'} flex items-center justify-center transition shrink-0" title="Save to My Station Plan">
+                  <i class="${isSaved ? 'fa-solid' : 'fa-regular'} fa-bookmark"></i>
+                </button>
+              </div>
+              <p class="text-xs font-semibold text-slate-500 mb-3">${fac.category}</p>
+              <div class="bg-slate-50 border border-slate-200/90 rounded-2xl p-3.5 space-y-1.5 text-xs sm:text-sm text-slate-700 mb-4">
+                <p><i class="fa-solid fa-location-dot text-rail-600 w-4"></i> <strong>Where:</strong> ${fac.exactLocation}</p>
+                <p><i class="fa-regular fa-clock text-rail-600 w-4"></i> <strong>Hours:</strong> ${fac.hours}</p>
+                <p><i class="fa-solid fa-indian-rupee-sign text-emerald-600 w-4"></i> <strong>Tariff:</strong> ${fac.fee}</p>
+              </div>
+            </div>
+            <div class="pt-3 border-t border-slate-200/70 flex items-center justify-between text-xs font-bold">
+              <span class="${fac.stepFree ? 'text-emerald-700' : 'text-slate-500'}">
+                <i class="fa-solid ${fac.stepFree ? 'fa-wheelchair' : 'fa-stairs'} mr-1"></i>
+                ${fac.stepFree ? 'Step-Free Access' : 'Stairs Access'}
+              </span>
+              <span class="text-rail-700 group-hover:translate-x-1 transition-transform inline-flex items-center gap-1">
+                Walking Directions <i class="fa-solid fa-arrow-right"></i>
+              </span>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function openFacilityModal(facId) {
+      const st = STATIONS[state.stationCode];
+      const fac = st.facilities.find(f => f.id === facId);
+      if (!fac) return;
+      state.activeFacilityId = facId;
+      document.getElementById('modal-fac-icon').innerHTML = `<i class="fa-solid ${fac.icon}"></i>`;
+      document.getElementById('modal-fac-badge').textContent = `${fac.platform} • ${fac.status}`;
+      document.getElementById('modal-fac-title').textContent = fac.name;
+      document.getElementById('modal-fac-loc').textContent = `${st.name} (${st.code})`;
+      document.getElementById('modal-fac-body').innerHTML = `
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4">
+          <h4 class="font-extrabold text-amber-950 text-xs uppercase tracking-wider mb-1"><i class="fa-solid fa-person-walking-arrow-right mr-1"></i> Step-by-Step Walking Directions</h4>
+          <p class="text-sm text-slate-800 font-medium">${fac.directions}</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200"><span class="text-xs font-bold text-slate-500 block">Exact Landmark</span><span class="font-bold text-slate-900">${fac.exactLocation}</span></div>
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200"><span class="text-xs font-bold text-slate-500 block">Operating Hours</span><span class="font-bold text-slate-900">${fac.hours}</span></div>
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200"><span class="text-xs font-bold text-slate-500 block">Charges / Tariff</span><span class="font-bold text-emerald-700">${fac.fee}</span></div>
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200"><span class="text-xs font-bold text-slate-500 block">Accessibility</span><span class="font-bold text-slate-900">${fac.stepFree ? '♿ Wheelchair & Lift Accessible' : 'Stairs Only'}</span></div>
+        </div>
+      `;
+      updateSaveModalButton();
+      document.getElementById('facility-modal').classList.remove('hidden');
+    }
+
+    function closeFacilityModal() { document.getElementById('facility-modal').classList.add('hidden'); }
+
+    function toggleSaveAmenity(facId) {
+      const idx = state.savedIds.indexOf(facId);
+      if (idx > -1) { state.savedIds.splice(idx, 1); showToast('Removed from My Station Plan.', 'info'); }
+      else { state.savedIds.push(facId); showToast('Saved to My Station Plan!', 'success'); }
+      localStorage.setItem('railyatra_saved', JSON.stringify(state.savedIds));
+      updateSavedDrawer();
+      updateSaveModalButton();
+      renderFacilities();
+    }
+
+    function toggleSaveFromModal() { if (state.activeFacilityId) toggleSaveAmenity(state.activeFacilityId); }
+
+    function updateSaveModalButton() {
+      const btn = document.getElementById('modal-save-btn');
+      if (!btn || !state.activeFacilityId) return;
+      const isSaved = state.savedIds.includes(state.activeFacilityId);
+      btn.innerHTML = isSaved ? `<i class="fa-solid fa-bookmark"></i> Saved in My Plan` : `<i class="fa-regular fa-bookmark"></i> Save to My Station Plan`;
+    }
+
+    function updateSavedDrawer() {
+      document.getElementById('saved-count').textContent = state.savedIds.length;
+      const list = document.getElementById('saved-list');
+      const allFacilities = Object.values(STATIONS).flatMap(s => s.facilities.map(f => ({ ...f, stationName: s.name, stationCode: s.code })));
+      const savedItems = allFacilities.filter(f => state.savedIds.includes(f.id));
+      if (savedItems.length === 0) {
+        list.innerHTML = `<div class="text-center py-12 px-4"><div class="w-14 h-14 rounded-full bg-rail-100 text-rail-700 flex items-center justify-center mx-auto text-2xl mb-3"><i class="fa-regular fa-bookmark"></i></div><h4 class="font-extrabold text-rail-950">Your Station Plan is Empty</h4><p class="text-xs sm:text-sm text-slate-600 mt-1">Bookmark lounges, cloak rooms, or metro exits so you can access walking directions offline at the station.</p></div>`;
+        return;
+      }
+      list.innerHTML = savedItems.map(item => `
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex items-start justify-between gap-3">
+          <div>
+            <span class="text-xs font-extrabold text-rail-700">${item.stationCode} • ${item.platform}</span>
+            <h5 class="font-extrabold text-rail-950 text-sm mt-0.5">${item.name}</h5>
+            <p class="text-xs text-slate-600 mt-1">${item.directions}</p>
+          </div>
+          <button onclick="toggleSaveAmenity('${item.id}')" class="text-slate-400 hover:text-rose-600 p-1.5" title="Remove"><i class="fa-solid fa-trash-can"></i></button>
+        </div>
+      `).join('');
+    }
+
+    function toggleSavedDrawer() { document.getElementById('saved-drawer').classList.toggle('hidden'); }
+
+    function renderTrainBoard(filterText = '') {
+      const st = STATIONS[state.stationCode];
+      const tbody = document.getElementById('train-board-body');
+      const q = filterText.trim().toLowerCase();
+      const rows = st.trains.filter(t => !q || t.no.includes(q) || t.name.toLowerCase().includes(q) || t.pf.toLowerCase().includes(q));
+      tbody.innerHTML = rows.map(train => {
+        const isDelayed = train.status.includes('DELAY');
+        return `
+          <tr class="hover:bg-slate-900/90 transition">
+            <td class="py-3.5 px-4 font-bold text-amber-300">${train.no}</td>
+            <td class="py-3.5 px-4 font-sans font-semibold text-white">${train.name}</td>
+            <td class="py-3.5 px-4 text-slate-200">${train.time}</td>
+            <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-md text-xs font-bold ${isDelayed ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'}">${train.status}</span></td>
+            <td class="py-3.5 px-4 text-center"><span class="bg-amber-400 text-rail-950 font-extrabold px-2.5 py-1 rounded-lg text-xs">${train.pf}</span></td>
+            <td class="py-3.5 px-4 text-right"><button onclick="openCoachModal('${train.no}')" class="bg-rail-700 hover:bg-rail-600 text-white font-sans font-bold text-xs px-3 py-1.5 rounded-lg transition">Coach Map</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openCoachModal(trainNo) {
+      const st = STATIONS[state.stationCode];
+      const train = st.trains.find(t => t.no === trainNo) || st.trains[0];
+      document.getElementById('coach-modal-title').textContent = `${train.no} — ${train.name} (${train.pf})`;
+      document.getElementById('coach-modal-sub').textContent = `Departure: ${train.time} • Status: ${train.status}`;
+      const rakeContainer = document.getElementById('coach-rake-visual');
+      rakeContainer.innerHTML = train.coaches.map((coach, idx) => {
+        let colorClass = 'bg-slate-100 border-slate-300 text-slate-800';
+        if (coach === 'ENG') colorClass = 'bg-amber-400 border-amber-500 text-rail-950 font-extrabold';
+        else if (coach.startsWith('A') || coach.startsWith('H') || coach.startsWith('E')) colorClass = 'bg-rail-800 border-rail-900 text-white';
+        else if (coach.startsWith('B') || coach.startsWith('C')) colorClass = 'bg-sky-100 border-sky-300 text-sky-950';
+        return `<div class="shrink-0 flex flex-col items-center"><span class="text-[10px] font-mono text-slate-400 mb-1">Pos ${idx + 1}</span><div class="w-14 h-12 rounded-xl border-2 ${colorClass} flex items-center justify-center font-mono font-bold text-xs shadow-2xs">${coach}</div></div>`;
+      }).join('');
+      document.getElementById('coach-modal').classList.remove('hidden');
+    }
+
+    function closeCoachModal() { document.getElementById('coach-modal').classList.add('hidden'); }
+
+    function prefillAssistForm(type) {
+      document.getElementById('assist-type').value = type;
+      document.getElementById('assist-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('pass-name').focus();
+    }
+
+    document.getElementById('assist-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('pass-name').value.trim();
+      const reqType = document.getElementById('assist-type').value;
+      const pf = document.getElementById('assist-platform').value.trim() || 'Main Concourse';
+      const st = STATIONS[state.stationCode];
+      const confirmBox = document.getElementById('assist-confirmation');
+      const confirmText = document.getElementById('assist-confirm-text');
+      confirmText.textContent = `Passenger ${name}: Your "${reqType}" request at ${st.code} (${pf}) is assigned to the Duty Supervisor. Ticket ID: #RY-${Math.floor(1000 + Math.random() * 9000)}.`;
+      confirmBox.classList.remove('hidden');
+      showToast('Request dispatched to Station Control!', 'success');
+      e.target.reset();
+    });
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `${type === 'success' ? 'bg-rail-900 border-emerald-400' : 'bg-slate-900 border-amber-400'} text-white border-l-4 px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-semibold flex items-center gap-2.5 pointer-events-auto transition-opacity duration-300`;
+      toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check text-emerald-400' : 'fa-circle-info text-amber-400'}"></i><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 3000);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeFacilityModal();
+        closeCoachModal();
+        document.getElementById('saved-drawer').classList.add('hidden');
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      populateIndianStationsDatalist();
+      renderPlatformPills();
+      renderStationMap();
+      renderFacilities();
+      renderTrainBoard();
+      updateSavedDrawer();
+    });
+  </script>
+</body>
+</html>
